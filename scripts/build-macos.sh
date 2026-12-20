@@ -78,6 +78,9 @@ void cocoa_set_input_context(struct input_ctx *input_context) {}
 void cocoa_set_mpv_handle(struct mpv_handle *ctx) {}
 #endif
 EOT
+# mpv waits for each client to read its events before it opens a file, and
+# without Swift nothing reads the "mac" one: it isn't made.
+perl -0pi -e "s|#if HAVE_COCOA\\n(\\s+)mpv_handle \\*ctx = mp_new_client\\(mpctx->clients, \"mac\"\\);|#if HAVE_COCOA && HAVE_SWIFT\\n\$1mpv_handle *ctx = mp_new_client(mpctx->clients, \"mac\");|" "$src/mpv/player/main.c"
 rm -rf "$src/mpv/build"
 meson_build "$src/mpv" "${mpv_args[@]}" -Dgl=enabled -Dcocoa=enabled -Dgl-cocoa=enabled -Dmacos-cocoa-cb=disabled \
   -Dswift-build=disabled -Dmacos-media-player=disabled -Dmacos-touchbar=disabled -Dvideotoolbox-gl=enabled \

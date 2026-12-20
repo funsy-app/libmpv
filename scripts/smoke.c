@@ -15,7 +15,8 @@
 #endif
 
 typedef struct { int event_id; int error; unsigned long long reply_userdata; void *data; } mpv_event;
-enum { END_FILE = 7, FILE_LOADED = 8 };
+typedef struct { const char *prefix; const char *level; const char *text; int log_level; } mpv_log_message;
+enum { LOG_MESSAGE = 2, END_FILE = 7, FILE_LOADED = 8 };
 
 int main(int argc, char **argv) {
   void *lib = LOAD(argv[1]);
@@ -34,12 +35,15 @@ int main(int argc, char **argv) {
   mpv_event *(*wait_event)(void *, double) = SYM(lib, "mpv_wait_event");
   char *(*get_property_string)(void *, const char *) = SYM(lib, "mpv_get_property_string");
   void (*terminate_destroy)(void *) = SYM(lib, "mpv_terminate_destroy");
+  int (*request_log_messages)(void *, const char *) = SYM(lib, "mpv_request_log_messages");
   if (!create || !initialize || !command || !wait_event) { fprintf(stderr, "missing symbols\n"); return 1; }
 
   void *mpv = create();
   set_option_string(mpv, "vo", "null");
   set_option_string(mpv, "ao", "null");
   set_option_string(mpv, "end", "3");
+  // mpv's own warnings and errors, so a stall says where.
+  if (request_log_messages) request_log_messages(mpv, "warn");
   if (initialize(mpv) < 0) { fprintf(stderr, "mpv_initialize failed\n"); return 1; }
   char *config = get_property_string(mpv, "mpv-configuration");
   char *ffmpeg = get_property_string(mpv, "ffmpeg-version");
@@ -54,6 +58,11 @@ int main(int argc, char **argv) {
   for (;;) {
     mpv_event *e = wait_event(mpv, 20);
     if (e->event_id == 0) { fprintf(stderr, "timed out\n"); return 1; }
+    if (e->event_id == LOG_MESSAGE) {
+      mpv_log_message *m = e->data;
+      fprintf(stderr, "mpv %s/%s: %s", m->level, m->prefix, m->text);
+      continue;
+    }
     if (e->event_id == FILE_LOADED) {
       loaded = 1;
       char *codec = get_property_string(mpv, "video-codec");
