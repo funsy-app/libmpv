@@ -22,7 +22,7 @@ jobs:
     steps:
       - run: apt-get update -qq && apt-get install -y -qq git
       - uses: actions/checkout@v4
-      - run: scripts/build-linux.sh
+      - run: scripts/ci-run.sh scripts/build-linux.sh
       - uses: actions/upload-artifact@v4
         with:
           name: linux-${{ matrix.runner }}
@@ -34,7 +34,7 @@ jobs:
     steps:
       - run: apt-get update -qq && apt-get install -y -qq git
       - uses: actions/checkout@v4
-      - run: scripts/build-windows.sh
+      - run: scripts/ci-run.sh scripts/build-windows.sh
       - uses: actions/upload-artifact@v4
         with:
           name: windows
@@ -66,7 +66,7 @@ jobs:
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
-      - run: scripts/build-macos.sh
+      - run: scripts/ci-run.sh scripts/build-macos.sh
       - uses: actions/upload-artifact@v4
         with:
           name: macos-${{ matrix.runner }}
