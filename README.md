@@ -36,6 +36,8 @@ Push a tag `v<mpv version>-<n>` (e.g. `v0.42.0-1`): CI builds every target
 and publishes them, with `SHA256SUMS`, as a release. Funsy's
 `rel/app/electron/libmpv.version` names the release its packages take.
 
+To only build, without a release: Actions, Build, Run workflow.
+
 ## Licence
 
 The build scripts are under the MIT licence (`LICENSE`). The libraries built
