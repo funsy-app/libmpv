@@ -70,9 +70,16 @@ check_lgpl() {
 finish_out() {
   local out=$1
   mkdir -p "$out/LICENSES"
-  cp -r "$repo/licenses/." "$out/LICENSES/"
-  for f in "$src"/mpv/LICENSE.LGPL "$src"/ffmpeg/COPYING.LGPLv2.1; do
-    [ -f "$f" ] && cp "$f" "$out/LICENSES/"
+  # Each library's own licence files, named after it.
+  local dir name f
+  for dir in "$src"/*/; do
+    name=$(basename "$dir")
+    for f in "$dir"COPYING* "$dir"LICENSE* "$dir"LICENCE* "$dir"docs/FTL.TXT "$dir"docs/LICENSE.TXT; do
+      [ -f "$f" ] || continue
+      # The GPL texts mpv and FFmpeg carry don't apply to these builds.
+      case $(basename "$f") in *LGPL*) ;; *GPL*) continue ;; esac
+      cp "$f" "$out/LICENSES/$name-$(basename "$f")"
+    done
   done
   cp "$sources_txt" "$out/SOURCES.txt"
   cat >> "$out/SOURCES.txt" <<EOT
