@@ -50,13 +50,13 @@ git_get libplacebo https://code.videolan.org/videolan/libplacebo.git "$LIBPLACEB
 git_get ffmpeg https://github.com/FFmpeg/FFmpeg.git "$FFMPEG_VERSION"
 if [ ! -f "$prefix/lib/libavcodec.dylib" ]; then
   (cd "$src/ffmpeg" && ./configure --prefix="$prefix" "${ffmpeg_args[@]}" --enable-videotoolbox --enable-audiotoolbox \
-     --disable-securetransport --extra-ldflags="$LDFLAGS" && make -j"$jobs" && make install)
+     --extra-ldflags="$LDFLAGS" && make -j"$jobs" && make install)
 fi
 check_lgpl "$src/ffmpeg/ffbuild/config.mak"
 
 git_get mpv https://github.com/mpv-player/mpv.git "$MPV_VERSION"
 rm -rf "$src/mpv/build"
-meson_build "$src/mpv" "${mpv_args[@]}" -Dgl=enabled -Dcocoa=disabled -Dgl-cocoa=disabled -Dmacos-cocoa-cb=disabled \
+meson_build "$src/mpv" "${mpv_args[@]}" -Dgl=enabled -Dcocoa=enabled -Dgl-cocoa=enabled -Dmacos-cocoa-cb=disabled \
   -Dswift-build=disabled -Dmacos-media-player=disabled -Dmacos-touchbar=disabled -Dvideotoolbox-gl=enabled \
   -Dvideotoolbox-pl=disabled -Dvulkan=disabled -Dcoreaudio=enabled -Davfoundation=disabled -Daudiounit=disabled \
   -Dlcms2=enabled -Diconv=enabled -Dzlib=enabled -Djpeg=disabled -Dlibavdevice=disabled
