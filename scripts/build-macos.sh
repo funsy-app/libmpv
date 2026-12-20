@@ -59,9 +59,16 @@ fi
 check_lgpl "$src/ffmpeg/ffbuild/config.mak"
 
 git_get mpv https://github.com/mpv-player/mpv.git "$MPV_VERSION"
+# mpv 0.42 builds its macOS clipboard whenever Cocoa is on, but the clipboard
+# needs the Swift build, and the Swift build needs Vulkan (MoltenVK) as soon as
+# Cocoa is on (view.swift uses MetalLayer). Neither is here: the clipboard
+# goes with Swift, as the rest of mpv's Swift-only code does.
+perl -0pi -e "s|'osdep/mac/app_bridge.m',\\n(\\s+)'player/clipboard/clipboard-mac.m'\\)|'osdep/mac/app_bridge.m')|" "$src/mpv/meson.build"
+grep -q "funsy: clipboard-mac" "$src/mpv/meson.build" || perl -0pi -e "s|(features \\+= \\{'swift': swift.allowed\\(\\)\\}\\n)|\$1# funsy: clipboard-mac needs Swift\\nif features['cocoa'] and features['swift']\\n    sources += files('player/clipboard/clipboard-mac.m')\\nendif\\n|" "$src/mpv/meson.build"
+perl -0pi -e "s|#if HAVE_COCOA\\n(\\s+)&clipboard_backend_mac,|#if HAVE_COCOA && HAVE_SWIFT\\n\$1&clipboard_backend_mac,|" "$src/mpv/player/clipboard/clipboard.c"
 rm -rf "$src/mpv/build"
 meson_build "$src/mpv" "${mpv_args[@]}" -Dgl=enabled -Dcocoa=enabled -Dgl-cocoa=enabled -Dmacos-cocoa-cb=disabled \
-  -Dswift-build=enabled -Dmacos-media-player=disabled -Dmacos-touchbar=disabled -Dvideotoolbox-gl=enabled \
+  -Dswift-build=disabled -Dmacos-media-player=disabled -Dmacos-touchbar=disabled -Dvideotoolbox-gl=enabled \
   -Dvideotoolbox-pl=disabled -Dvulkan=disabled -Dcoreaudio=enabled -Davfoundation=disabled -Daudiounit=disabled \
   -Dlcms2=enabled -Diconv=enabled -Dzlib=enabled -Djpeg=disabled -Dlibavdevice=disabled
 
