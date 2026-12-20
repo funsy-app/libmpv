@@ -10,7 +10,7 @@ the LGPL v2.1 or later, or a more permissive licence.
 |---|---|---|
 | `libmpv-linux-x86_64.tar.gz`, `libmpv-linux-arm64.tar.gz` | Debian 12 (glibc 2.36) | VA-API |
 | `libmpv-windows-x86_64.zip` | Ubuntu 24.04, MinGW-w64 | D3D11VA, DXVA2 |
-| `libmpv-macos-arm64.tar.gz`, `libmpv-macos-x86_64.tar.gz` | macOS 14 / 15, for macOS 11 and later | VideoToolbox |
+| `libmpv-macos-arm64.tar.gz` | macOS 15 (Apple silicon), for macOS 11 and later | VideoToolbox |
 
 Each archive is one folder: the library, the libraries it brings (found beside
 it), `LICENSES/`, `SOURCES.txt` (every source and version that went in, for
