@@ -66,6 +66,18 @@ git_get mpv https://github.com/mpv-player/mpv.git "$MPV_VERSION"
 perl -0pi -e "s|'osdep/mac/app_bridge.m',\\n(\\s+)'player/clipboard/clipboard-mac.m'\\)|'osdep/mac/app_bridge.m')|" "$src/mpv/meson.build"
 grep -q "funsy: clipboard-mac" "$src/mpv/meson.build" || perl -0pi -e "s|(features \\+= \\{'swift': swift.allowed\\(\\)\\}\\n)|\$1# funsy: clipboard-mac needs Swift\\nif features['cocoa'] and features['swift']\\n    sources += files('player/clipboard/clipboard-mac.m')\\nendif\\n|" "$src/mpv/meson.build"
 perl -0pi -e "s|#if HAVE_COCOA\\n(\\s+)&clipboard_backend_mac,|#if HAVE_COCOA && HAVE_SWIFT\\n\$1&clipboard_backend_mac,|" "$src/mpv/player/clipboard/clipboard.c"
+# The same for the Cocoa calls mpv makes into its Swift code (media keys, its
+# input and client handles): defined only with Swift, so do-nothing ones without.
+grep -q "funsy: no-swift stubs" "$src/mpv/osdep/mac/app_bridge.m" || cat >> "$src/mpv/osdep/mac/app_bridge.m" <<'EOT'
+
+#if !HAVE_SWIFT
+// funsy: no-swift stubs
+void cocoa_init_media_keys(void) {}
+void cocoa_uninit_media_keys(void) {}
+void cocoa_set_input_context(struct input_ctx *input_context) {}
+void cocoa_set_mpv_handle(struct mpv_handle *ctx) {}
+#endif
+EOT
 rm -rf "$src/mpv/build"
 meson_build "$src/mpv" "${mpv_args[@]}" -Dgl=enabled -Dcocoa=enabled -Dgl-cocoa=enabled -Dmacos-cocoa-cb=disabled \
   -Dswift-build=disabled -Dmacos-media-player=disabled -Dmacos-touchbar=disabled -Dvideotoolbox-gl=enabled \
