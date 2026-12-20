@@ -11,8 +11,12 @@
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 
-brew install -q meson ninja nasm pkg-config cmake python3 >/dev/null || true
-python3 -m pip install -q --break-system-packages jinja2 2>/dev/null || python3 -m pip install -q jinja2
+brew install -q ninja nasm pkg-config cmake python3 >/dev/null || true
+# meson and jinja2 (libplacebo's build needs it) in one Python, so meson's
+# Python finds it.
+python3 -m venv "$here/../work/venv" 2>/dev/null || true
+. "$here/../work/venv/bin/activate"
+pip install -q 'meson>=1.6' jinja2
 
 . "$here/common.sh"
 case "$(uname -m)" in arm64) arch=arm64 ;; x86_64) arch=x86_64 ;; esac
