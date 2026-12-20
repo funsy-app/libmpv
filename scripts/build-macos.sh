@@ -107,6 +107,8 @@ if grep -E "^(/opt/homebrew|/usr/local|$prefix)" "$out/SYSTEM_LIBRARIES.txt"; th
 fi
 finish_out "$out"
 
+# How each one finds the others, for when it doesn't load.
+for f in "$out"/*.dylib; do echo "== $(basename "$f")"; otool -L "$f" | awk 'NR>1 {print $1}' | grep -v "^/System\|^/usr/lib" || true; done
 cc -o "$work/smoke" "$repo/scripts/smoke.c"
 for clip in "$repo"/test/*.*; do "$work/smoke" "$out/libmpv.2.dylib" "$clip"; done
 tar -C "$repo/out" -czf "$repo/out/$name.tar.gz" "$name"

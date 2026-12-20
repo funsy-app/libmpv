@@ -19,7 +19,14 @@ enum { END_FILE = 7, FILE_LOADED = 8 };
 
 int main(int argc, char **argv) {
   void *lib = LOAD(argv[1]);
-  if (!lib) { fprintf(stderr, "cannot load %s\n", argv[1]); return 1; }
+  if (!lib) {
+#ifdef _WIN32
+    fprintf(stderr, "cannot load %s: error %lu\n", argv[1], GetLastError());
+#else
+    fprintf(stderr, "cannot load %s: %s\n", argv[1], dlerror());
+#endif
+    return 1;
+  }
   void *(*create)(void) = SYM(lib, "mpv_create");
   int (*initialize)(void *) = SYM(lib, "mpv_initialize");
   int (*set_option_string)(void *, const char *, const char *) = SYM(lib, "mpv_set_option_string");
