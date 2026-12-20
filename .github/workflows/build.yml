@@ -1,0 +1,94 @@
+name: Build
+
+# Every target on each push to main and by hand; a tag (v<mpv>-<n>) also
+# publishes them as a release, with their checksums, for Funsy's packages.
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  linux:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    container: debian:12
+    steps:
+      - run: apt-get update -qq && apt-get install -y -qq git
+      - uses: actions/checkout@v4
+      - run: scripts/build-linux.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-${{ matrix.runner }}
+          path: out/*.tar.gz
+
+  windows:
+    runs-on: ubuntu-24.04
+    container: ubuntu:24.04
+    steps:
+      - run: apt-get update -qq && apt-get install -y -qq git
+      - uses: actions/checkout@v4
+      - run: scripts/build-windows.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: out/*.zip
+
+  # The smoke test on a real Windows: the DLL loads and plays.
+  windows-check:
+    needs: windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows
+      - shell: pwsh
+        run: |
+          Expand-Archive libmpv-windows-x86_64.zip -DestinationPath .
+          $env:PATH = "$PWD\libmpv-windows-x86_64;$env:PATH"
+          foreach ($clip in Get-ChildItem test) {
+            & .\libmpv-windows-x86_64\smoke.exe .\libmpv-windows-x86_64\libmpv-2.dll $clip.FullName
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+
+  macos:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-14, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/build-macos.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-${{ matrix.runner }}
+          path: out/*.tar.gz
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [linux, windows, windows-check, macos]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          cd dist
+          sha256sum * > SHA256SUMS
+          cat SHA256SUMS
+          gh release create "$TAG" --title "libmpv $TAG" \
+            --notes "LGPL builds of libmpv for Funsy. The sources are listed in each archive's SOURCES.txt." * 
