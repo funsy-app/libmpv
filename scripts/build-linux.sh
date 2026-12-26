@@ -63,9 +63,13 @@ git_get libplacebo https://code.videolan.org/videolan/libplacebo.git "$LIBPLACEB
 git_get libdisplay-info https://gitlab.freedesktop.org/emersion/libdisplay-info.git "$LIBDISPLAY_INFO_VERSION"
 [ -f "$prefix/lib/libdisplay-info.so" ] || meson_build "$src/libdisplay-info"
 
+# Only headers, under the MIT licence: NVIDIA's decoder is looked for in the driver when a video plays.
+git_get nv-codec-headers https://github.com/FFmpeg/nv-codec-headers.git "$NV_CODEC_HEADERS_VERSION"
+[ -f "$prefix/lib/pkgconfig/ffnvcodec.pc" ] || make -C "$src/nv-codec-headers" PREFIX="$prefix" install
+
 git_get ffmpeg https://github.com/FFmpeg/FFmpeg.git "$FFMPEG_VERSION"
 if [ ! -f "$prefix/lib/libavcodec.so" ]; then
-  (cd "$src/ffmpeg" && ./configure --prefix="$prefix" "${ffmpeg_args[@]}" --enable-vaapi --enable-pic && make -j"$jobs" && make install)
+  (cd "$src/ffmpeg" && ./configure --prefix="$prefix" "${ffmpeg_args[@]}" --enable-vaapi --enable-ffnvcodec --enable-cuda --enable-nvdec --enable-pic && make -j"$jobs" && make install)
 fi
 check_lgpl "$src/ffmpeg/ffbuild/config.mak"
 
@@ -73,7 +77,7 @@ git_get mpv https://github.com/mpv-player/mpv.git "$MPV_VERSION"
 rm -rf "$src/mpv/build"
 meson_build "$src/mpv" "${mpv_args[@]}" -Dgl=enabled -Degl=enabled -Dvaapi=enabled -Dvaapi-drm=enabled -Ddrm=enabled -Dgbm=enabled \
   -Dx11=disabled -Dwayland=disabled -Dvulkan=disabled -Dvdpau=disabled -Dpulse=enabled -Dalsa=enabled \
-  -Dpipewire=disabled -Djack=disabled -Dsdl2-audio=disabled -Dopenal=disabled -Dcuda-hwaccel=disabled -Dcuda-interop=disabled \
+  -Dpipewire=disabled -Djack=disabled -Dsdl2-audio=disabled -Dopenal=disabled -Dcuda-hwaccel=enabled -Dcuda-interop=enabled \
   -Dlcms2=enabled -Diconv=enabled -Dzlib=enabled -Djpeg=disabled -Dlibavdevice=disabled
 
 # The library and the ones it brings from here, each finding the others beside it.
@@ -91,6 +95,8 @@ echo "== what it needs from the system"
   [ -e "$out/$lib" ] || echo "  $lib"
 done | tee "$out/SYSTEM_LIBRARIES.txt"
 finish_out "$out"
+# Its licence is only at the top of its files.
+sed -n '1,/\*\//p' "$src/nv-codec-headers/include/ffnvcodec/dynlink_loader.h" > "$out/LICENSES/nv-codec-headers"
 
 # It loads and plays: a generated clip, decoded and drawn nowhere.
 cc -o "$work/smoke" "$repo/scripts/smoke.c" -ldl

@@ -8,7 +8,7 @@ the LGPL v2.1 or later, or a more permissive licence.
 
 | Archive | Built on | Hardware decoding |
 |---|---|---|
-| `libmpv-linux-x86_64.tar.gz`, `libmpv-linux-arm64.tar.gz` | Debian 12 (glibc 2.36) | VA-API |
+| `libmpv-linux-x86_64.tar.gz`, `libmpv-linux-arm64.tar.gz` | Debian 12 (glibc 2.36) | VA-API, NVDEC |
 | `libmpv-windows-x86_64.zip` | Ubuntu 24.04, MinGW-w64 | D3D11VA, DXVA2 |
 | `libmpv-macos-arm64.tar.gz` | macOS 15 (Apple silicon), for macOS 11 and later | VideoToolbox |
 
@@ -16,7 +16,7 @@ Each archive is one folder: the library, the libraries it brings (found beside
 it), `LICENSES/`, `SOURCES.txt` (every source and version that went in, for
 the LGPL's source offer) and `SYSTEM_LIBRARIES.txt` (what it takes from the
 system: on Linux the C library, libva, libdrm, EGL/GL, GBM, fontconfig,
-PulseAudio and ALSA).
+PulseAudio and ALSA; for NVDEC also NVIDIA's driver, where there is one).
 
 The versions are in `versions.env`.
 
