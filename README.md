@@ -20,6 +20,14 @@ PulseAudio and ALSA; for NVDEC also NVIDIA's driver, where there is one).
 
 The versions are in `versions.env`.
 
+## Reading a crash
+
+Each archive has another beside it, `<name>-symbols`, with the names of the
+functions that the libraries themselves don't carry. Unpacked, it turns the
+places a crash report gives into names; take the one from the same release:
+
+    scripts/symbolize.sh libmpv-windows-x86_64-symbols libmpv-2.dll+0x1a2b avcodec-62.dll+0x3c4d
+
 ## Building
 
     scripts/build-linux.sh --docker      # Linux, in a debian:12 container

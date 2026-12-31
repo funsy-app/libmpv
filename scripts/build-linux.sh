@@ -86,6 +86,7 @@ out=$repo/out/$name
 rm -rf "$out" && mkdir -p "$out"
 cp -L "$prefix/lib/libmpv.so.2" "$out/"
 for lib in $(ldd "$out/libmpv.so.2" | awk '/=> \// {print $3}' | grep "^$prefix/"); do cp -L "$lib" "$out/"; done
+save_symbols "$out" no_base
 for f in "$out"/*.so*; do
   strip --strip-unneeded "$f"
   patchelf --set-rpath '$ORIGIN' "$f"
@@ -102,5 +103,7 @@ sed -n '1,/\*\//p' "$src/nv-codec-headers/include/ffnvcodec/dynlink_loader.h" > 
 cc -o "$work/smoke" "$repo/scripts/smoke.c" -ldl
 for clip in "$repo"/test/*.*; do LD_LIBRARY_PATH= "$work/smoke" "$out/libmpv.so.2" "$clip"; done
 
-tar -C "$repo/out" -czf "$repo/out/$name.tar.gz" "$name"
-ls -l "$repo/out/$name.tar.gz"
+for folder in "$name" "$name-symbols"; do
+  tar -C "$repo/out" -czf "$repo/out/$folder.tar.gz" "$folder"
+  ls -l "$repo/out/$folder.tar.gz"
+done

@@ -90,4 +90,4 @@ jobs:
           sha256sum * > SHA256SUMS
           cat SHA256SUMS
           gh release create "$TAG" --title "libmpv $TAG" \
-            --notes "LGPL builds of libmpv for Funsy. The sources are listed in each archive's SOURCES.txt." * 
+            --notes "LGPL builds of libmpv for Funsy. The sources are listed in each archive's SOURCES.txt; the -symbols archives name the functions in a crash report (README.md)." * 

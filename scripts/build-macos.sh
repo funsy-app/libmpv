@@ -110,6 +110,7 @@ while [ ${#pending[@]} -gt 0 ]; do
     install_name_tool -change "$dep" "@loader_path/$base" "$f"
   done
 done
+save_symbols "$out" no_base
 for f in "$out"/*.dylib; do
   strip -x "$f"
   codesign --force --sign - "$f"
@@ -126,5 +127,7 @@ finish_out "$out"
 for f in "$out"/*.dylib; do echo "== $(basename "$f")"; otool -L "$f" | awk 'NR>1 {print $1}' | grep -v "^/System\|^/usr/lib" || true; done
 cc -o "$work/smoke" "$repo/scripts/smoke.c"
 for clip in "$repo"/test/*.*; do "$work/smoke" "$out/libmpv.2.dylib" "$clip"; done
-tar -C "$repo/out" -czf "$repo/out/$name.tar.gz" "$name"
-ls -l "$repo/out/$name.tar.gz"
+for folder in "$name" "$name-symbols"; do
+  tar -C "$repo/out" -czf "$repo/out/$folder.tar.gz" "$folder"
+  ls -l "$repo/out/$folder.tar.gz"
+done

@@ -6,7 +6,9 @@
 #     scripts/build-windows.sh --docker   starts that container itself, with docker
 #
 # Out: out/libmpv-windows-x86_64.zip, a folder with libmpv-2.dll and the DLLs
-# it brings, the MinGW runtime included. Hardware decoding: D3D11VA and DXVA2,
+# it brings, the MinGW runtime included, and libmpv-windows-x86_64-symbols.zip,
+# the names of their functions (scripts/symbolize.sh). Hardware decoding:
+# D3D11VA and DXVA2,
 # shared with an ANGLE (OpenGL ES on Direct3D 11) context such as Chromium's.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
@@ -142,6 +144,8 @@ while [ ${#pending[@]} -gt 0 ]; do
     done
   done
 done
+pe_base() { $target-objdump -p "$1" | awk '/^ImageBase/ {print $2}'; }
+save_symbols "$out" pe_base
 for f in "$out"/*.dll; do $target-strip --strip-unneeded "$f"; done
 echo "== what it needs from Windows"
 for f in "$out"/*.dll; do $target-objdump -p "$f" | awk '/DLL Name:/ {print $3}'; done | sort -u | while read -r dll; do
@@ -151,5 +155,7 @@ finish_out "$out"
 
 # The smoke test, for running on Windows (or under wine).
 $target-gcc -O2 -o "$out/smoke.exe" "$repo/scripts/smoke.c"
-(cd "$repo/out" && rm -f "$name.zip" && zip -qr "$name.zip" "$name")
-ls -l "$repo/out/$name.zip"
+for folder in "$name" "$name-symbols"; do
+  (cd "$repo/out" && rm -f "$folder.zip" && zip -qr "$folder.zip" "$folder")
+  ls -l "$repo/out/$folder.zip"
+done
